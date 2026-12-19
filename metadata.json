@@ -1,0 +1,6 @@
+{
+  "name": "Folio",
+  "description": "A distraction-free Markdown notes and documentation workspace with a collapsible folder tree, tag filtering, instant full-text search, split-pane live preview, and one-click export to HTML or Markdown.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

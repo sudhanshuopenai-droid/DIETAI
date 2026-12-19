@@ -1,0 +1,485 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --canvas-bg: #FAFAFA;
+    --surface-bg: #FFFFFF;
+    --sidebar-bg: #F3F4F6;
+    --hairline: #E5E7EB;
+    --hairline-subtle: #ECEEF1;
+    --ink-primary: #111827;
+    --ink-secondary: #4B5563;
+    --ink-muted: #6B7280;
+    --accent: #2563EB;
+    --accent-hover: #1D4ED8;
+    --accent-soft: #EFF6FF;
+  }
+
+  .dark {
+    --canvas-bg: #0F1115;
+    --surface-bg: #12151B;
+    --sidebar-bg: #15181F;
+    --hairline: #232732;
+    --hairline-subtle: #1D212B;
+    --ink-primary: #E6E8EC;
+    --ink-secondary: #B1B7C3;
+    --ink-muted: #848C9B;
+    --accent: #60A5FA;
+    --accent-hover: #93C5FD;
+    --accent-soft: #172554;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--canvas-bg);
+    color: var(--ink-primary);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+/* Custom subtle scrollbars for distraction-free panes */
+.folio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(107, 114, 128, 0.28) transparent;
+}
+.folio-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.folio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.folio-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(107, 114, 128, 0.24);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.folio-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(107, 114, 128, 0.42);
+}
+
+/* Editor textarea styling */
+.folio-editor {
+  font-family: var(--font-mono);
+  font-variant-ligatures: contextual;
+  tab-size: 2;
+  line-height: 1.75;
+  letter-spacing: -0.005em;
+}
+
+/* Editorial Markdown Preview Typography */
+.folio-prose {
+  font-family: var(--font-serif);
+  font-size: 1.03rem;
+  line-height: 1.75;
+  color: var(--ink-primary);
+  max-width: 72ch;
+  overflow-wrap: break-word;
+}
+
+.dark .folio-prose {
+  letter-spacing: 0.005em;
+}
+
+.folio-prose h1,
+.folio-prose h2,
+.folio-prose h3,
+.folio-prose h4,
+.folio-prose h5,
+.folio-prose h6 {
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.28;
+  text-wrap: balance;
+  scroll-margin-top: 2rem;
+}
+
+.folio-prose h1 {
+  font-size: 1.85rem;
+  font-weight: 700;
+  margin-top: 0;
+  margin-bottom: 1.15rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.folio-prose h2 {
+  font-size: 1.38rem;
+  margin-top: 2.1rem;
+  margin-bottom: 0.75rem;
+}
+
+.folio-prose h3 {
+  font-size: 1.12rem;
+  margin-top: 1.65rem;
+  margin-bottom: 0.55rem;
+}
+
+.folio-prose h4 {
+  font-size: 0.98rem;
+  margin-top: 1.35rem;
+  margin-bottom: 0.45rem;
+  color: var(--ink-secondary);
+}
+
+.folio-prose p {
+  margin-top: 0;
+  margin-bottom: 1.1rem;
+}
+
+.folio-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: rgba(37, 99, 235, 0.35);
+  text-underline-offset: 3px;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.dark .folio-prose a {
+  text-decoration-color: rgba(96, 165, 250, 0.4);
+}
+
+.folio-prose a:hover {
+  color: var(--accent-hover);
+  text-decoration-color: currentColor;
+}
+
+.folio-prose a.folio-wiki-link {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-style: solid;
+  text-decoration-color: rgba(37, 99, 235, 0.35);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.folio-prose a.folio-wiki-link-missing {
+  color: var(--ink-muted);
+  text-decoration-style: dashed;
+  text-decoration-color: var(--ink-muted);
+}
+
+.folio-prose a.folio-wiki-link-missing:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.folio-prose strong {
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.folio-prose em {
+  font-style: italic;
+}
+
+.folio-prose del {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.folio-prose ul,
+.folio-prose ol {
+  margin-top: 0;
+  margin-bottom: 1.1rem;
+  padding-left: 1.55rem;
+}
+
+.folio-prose ul {
+  list-style-type: disc;
+}
+
+.folio-prose ol {
+  list-style-type: decimal;
+}
+
+.folio-prose li {
+  margin-bottom: 0.35rem;
+}
+
+.folio-prose li > ul,
+.folio-prose li > ol {
+  margin-top: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.folio-prose li.task-list-item {
+  list-style: none;
+  margin-left: -1.55rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.folio-prose li.task-list-item input[type="checkbox"] {
+  margin-top: 0.42rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+
+.folio-prose li.task-list-item.is-checked > span,
+.folio-prose li.task-list-item.is-checked > p {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+/* Hairline blockquote — crisp editorial inset, no thick left bar */
+.folio-prose blockquote {
+  margin: 1.4rem 0;
+  padding: 0.95rem 1.2rem;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background-color: var(--sidebar-bg);
+  color: var(--ink-secondary);
+  font-style: italic;
+}
+
+.folio-prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.folio-prose hr {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  margin: 2rem 0;
+}
+
+/* Inline code */
+.folio-prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  background-color: var(--sidebar-bg);
+  border: 1px solid var(--hairline);
+  padding: 0.14em 0.38em;
+  border-radius: 5px;
+  color: var(--ink-primary);
+}
+
+/* Code blocks with copy button wrapper */
+.folio-prose .folio-code-wrap {
+  position: relative;
+  margin: 1.35rem 0;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background-color: var(--sidebar-bg);
+  overflow: hidden;
+}
+
+.folio-prose .folio-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.85rem;
+  border-bottom: 1px solid var(--hairline);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  background-color: var(--surface-bg);
+}
+
+.folio-prose .folio-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 5px;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.folio-prose .folio-copy-btn:hover {
+  background-color: var(--sidebar-bg);
+  border-color: var(--hairline);
+  color: var(--ink-primary);
+}
+
+.folio-prose pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--ink-primary);
+  background: transparent;
+}
+
+.folio-prose pre code {
+  font-family: var(--font-mono);
+  font-size: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+/* Tables with tabular numerals */
+.folio-prose .folio-table-wrap {
+  margin: 1.35rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+
+.folio-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.folio-prose thead {
+  background-color: var(--sidebar-bg);
+}
+
+.folio-prose th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink-primary);
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+
+.folio-prose td {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--hairline-subtle);
+  color: var(--ink-secondary);
+  vertical-align: top;
+}
+
+.folio-prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.folio-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  margin: 1.25rem 0;
+}
+
+/* Minimal Highlight.js syntax theme (light & dark balanced) */
+.hljs-comment,
+.hljs-quote {
+  color: #6B7280;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst {
+  color: #2563EB;
+}
+.dark .hljs-keyword,
+.dark .hljs-selector-tag,
+.dark .hljs-subst {
+  color: #60A5FA;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag .hljs-attr {
+  color: #0F766E;
+}
+.dark .hljs-number,
+.dark .hljs-literal,
+.dark .hljs-variable,
+.dark .hljs-template-variable,
+.dark .hljs-tag .hljs-attr {
+  color: #5EEAD4;
+}
+.hljs-string,
+.hljs-doctag {
+  color: #047857;
+}
+.dark .hljs-string,
+.dark .hljs-doctag {
+  color: #6EE7B7;
+}
+.hljs-title,
+.hljs-section,
+.hljs-selector-id {
+  color: #1D4ED8;
+  font-weight: 600;
+}
+.dark .hljs-title,
+.dark .hljs-section,
+.dark .hljs-selector-id {
+  color: #93C5FD;
+}
+.hljs-type,
+.hljs-class .hljs-title {
+  color: #6D28D9;
+}
+.dark .hljs-type,
+.dark .hljs-class .hljs-title {
+  color: #C4B5FD;
+}
+.hljs-tag,
+.hljs-name,
+.hljs-attribute {
+  color: #1E40AF;
+}
+.dark .hljs-tag,
+.dark .hljs-name,
+.dark .hljs-attribute {
+  color: #93C5FD;
+}
+.hljs-regexp,
+.hljs-link {
+  color: #B45309;
+}
+.dark .hljs-regexp,
+.dark .hljs-link {
+  color: #FCD34D;
+}
+.hljs-built_in,
+.hljs-builtin-name {
+  color: #0369A1;
+}
+.dark .hljs-built_in,
+.dark .hljs-builtin-name {
+  color: #7DD3FC;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

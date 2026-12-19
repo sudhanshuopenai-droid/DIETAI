@@ -1,0 +1,274 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global hardened primitives
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isOptionalIdOrNull(value) {
+      return value == null || isValidId(value);
+    }
+
+    function ownsFolderRef(folderId) {
+      return folderId == null || (
+        isValidId(folderId) &&
+        existsAfter(/databases/$(database)/documents/folders/$(folderId)) &&
+        getAfter(/databases/$(database)/documents/folders/$(folderId)).data.ownerId == request.auth.uid
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Validation blueprints (never reference existing()/diff())
+    // ---------------------------------------------------------
+    function isValidFolder(data, folderId) {
+      return data.id is string
+        && data.id == folderId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && isOptionalIdOrNull(data.parentId)
+        && data.parentId != folderId
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTags(tags) {
+      return tags is list
+        && tags.size() <= 15
+        && (
+          tags.size() == 0 ||
+          (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 32)
+        );
+    }
+
+    function isValidNote(data, noteId) {
+      return data.id is string
+        && data.id == noteId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isOptionalIdOrNull(data.folderId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.content is string
+        && data.content.size() <= 200000
+        && isValidTags(data.tags)
+        && data.isPinned is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.theme is string
+        && (data.theme == 'light' || data.theme == 'dark')
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // /folders/{folderId}
+    // ---------------------------------------------------------
+    match /folders/{folderId} {
+      allow get: if isSignedIn() && isValidId(folderId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(folderId)
+        && incoming().keys().hasAll(['id', 'ownerId', 'name', 'parentId', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'ownerId', 'name', 'parentId', 'createdAt', 'updatedAt'])
+        && isValidFolder(incoming(), folderId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsFolderRef(incoming().parentId);
+
+      allow update: if isVerifiedUser()
+        && isValidId(folderId)
+        && isValidFolder(incoming(), folderId)
+        && isOwner(existing().ownerId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'parentId', 'updatedAt']) &&
+            ownsFolderRef(incoming().parentId)
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(folderId) && isOwner(existing().ownerId);
+    }
+
+    // ---------------------------------------------------------
+    // /notes/{noteId}
+    // ---------------------------------------------------------
+    match /notes/{noteId} {
+      allow get: if isSignedIn() && isValidId(noteId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(noteId)
+        && incoming().keys().hasAll(['id', 'ownerId', 'folderId', 'title', 'content', 'tags', 'isPinned', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'ownerId', 'folderId', 'title', 'content', 'tags', 'isPinned', 'createdAt', 'updatedAt'])
+        && isValidNote(incoming(), noteId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsFolderRef(incoming().folderId);
+
+      allow update: if isVerifiedUser()
+        && isValidId(noteId)
+        && isValidNote(incoming(), noteId)
+        && isOwner(existing().ownerId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit content / title / tags
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'tags', 'updatedAt']) ||
+          // Action: Pin / Unpin
+          incoming().diff(existing()).affectedKeys().hasOnly(['isPinned', 'updatedAt']) ||
+          // Action: Move to another folder
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['folderId', 'updatedAt']) &&
+            ownsFolderRef(incoming().folderId)
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(noteId) && isOwner(existing().ownerId);
+    }
+
+    // ---------------------------------------------------------
+    // /workspaces/{userId}
+    // ---------------------------------------------------------
+    match /workspaces/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll(['ownerId', 'theme', 'seeded', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'theme', 'seeded', 'createdAt', 'updatedAt'])
+        && isValidWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'seeded', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // ---------------------------------------------------------
+    // /backups/{backupId} (immutable point-in-time snapshots)
+    // ---------------------------------------------------------
+    function isValidBackup(data, backupId) {
+      return data.id is string
+        && data.id == backupId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 80
+        && data.noteCount is int
+        && data.noteCount >= 0
+        && data.noteCount <= 500
+        && data.folderCount is int
+        && data.folderCount >= 0
+        && data.folderCount <= 200
+        && data.byteSize is int
+        && data.byteSize >= 0
+        && data.byteSize <= 900000
+        && data.encrypted is bool
+        && data.checksum is string
+        && data.checksum.size() >= 16
+        && data.checksum.size() <= 128
+        && data.checksum.matches('^[a-f0-9]+$')
+        && data.iv is string
+        && data.iv.size() <= 64
+        && data.salt is string
+        && data.salt.size() <= 64
+        && data.archiveData is string
+        && data.archiveData.size() >= 1
+        && data.archiveData.size() <= 750000
+        && data.createdAt is timestamp;
+    }
+
+    match /backups/{backupId} {
+      allow get: if isSignedIn() && isValidId(backupId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(backupId)
+        && incoming().keys().hasAll([
+          'id', 'ownerId', 'label', 'noteCount', 'folderCount',
+          'byteSize', 'encrypted', 'checksum', 'iv', 'salt',
+          'archiveData', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'id', 'ownerId', 'label', 'noteCount', 'folderCount',
+          'byteSize', 'encrypted', 'checksum', 'iv', 'salt',
+          'archiveData', 'createdAt'
+        ])
+        && isValidBackup(incoming(), backupId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(backupId) && isOwner(existing().ownerId);
+    }
+  }
+}
